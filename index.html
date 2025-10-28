@@ -1,0 +1,940 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="description" content="VERA: Variational Inference Framework for Jailbreaking Large Language Models">
+  <meta name="keywords" content="large language models, jailbreaking, variational inference, adversarial attacks, LLM safety, red teaming">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VERA: Variational Inference Framework for Jailbreaking Large Language Models</title>
+
+  <link href="https://fonts.googleapis.com/css?family=Google+Sans|Noto+Sans|Castoro"
+        rel="stylesheet">
+
+  <link rel="stylesheet" href="./static/css/bulma.min.css">
+  <link rel="stylesheet" href="./static/css/bulma-carousel.min.css">
+  <link rel="stylesheet" href="./static/css/bulma-slider.min.css">
+  <link rel="stylesheet" href="./static/css/fontawesome.all.min.css">
+  <link rel="stylesheet"
+        href="https://cdn.jsdelivr.net/gh/jpswalsh/academicons@1/css/academicons.min.css">
+  <link rel="stylesheet" href="./static/css/index.css">
+  <link rel="icon" href="./static/images/favicon.png">
+
+  <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
+  <script defer src="./static/js/fontawesome.all.min.js"></script>
+  <script src="./static/js/bulma-carousel.min.js"></script>
+  <script src="./static/js/bulma-slider.min.js"></script>
+  <script src="./static/js/index.js"></script>
+  <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+  <style>
+  .tldr-section {
+  width: 100%;
+  margin: 0;
+  padding: 20px 0;
+  background: linear-gradient(135deg, #fa8072 0%, #ffa07a 100%);
+  color: white;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+  position: relative;
+  overflow: hidden;
+}
+
+.tldr-title {
+  font-size: 1.5em;
+  font-weight: bold;
+  margin-bottom: 10px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  display: flex;
+  align-items: center;
+}
+
+.tldr-title:before {
+  content: "⚡";
+  margin-right: 10px;
+  font-size: 1.3em;
+}
+
+.tldr-content {
+  font-size: 1.1em;
+  line-height: 1.6;
+}
+
+.tldr-section:after {
+  content: "";
+  position: absolute;
+  bottom: -15px;
+  right: -15px;
+  width: 100px;
+  height: 100px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 50%;
+  z-index: 0;
+}
+
+@media (max-width: 768px) {
+  .tldr-section {
+    padding: 15px 0;
+  }
+  
+  .tldr-title {
+    font-size: 1.3em;
+  }
+  
+  .tldr-content {
+    font-size: 1em;
+  }
+}
+
+/* ============================================
+   COLORED SUBSECTION STYLES
+   ============================================ */
+
+/* Abstract Section - Blue theme */
+.abstract-section {
+    margin-bottom: 25px;
+    padding: 15px;
+    background-color: #f0f4f8;
+    border-left: 4px solid #3498db;
+    border-radius: 4px;
+}
+
+.abstract-title {
+    font-size: 1.8em;
+    margin-bottom: 15px;
+    color: #3498db;
+}
+
+.abstract-section p {
+    margin-bottom: 12px;
+    line-height: 1.6;
+}
+
+/* Problem Statement Section - Orange/Yellow theme */
+.problem-statement-section {
+    margin-bottom: 25px;
+    padding: 15px;
+    background-color: #fef6e6;
+    border-left: 4px solid #f39c12;
+    border-radius: 4px;
+}
+
+.problem-title {
+    font-size: 1.8em;
+    margin-bottom: 15px;
+    color: #f39c12;
+}
+
+/* Framework Section - Green theme */
+.framework-section {
+    margin-bottom: 25px;
+    padding: 15px;
+    background-color: #eafaf1;
+    border-left: 4px solid #27ae60;
+    border-radius: 4px;
+}
+
+.framework-title {
+    font-size: 1.8em;
+    margin-bottom: 15px;
+    color: #27ae60;
+}
+
+/* Algorithm Section - Purple theme */
+.algorithm-section {
+    margin-bottom: 25px;
+    padding: 15px;
+    background-color: #f7f5fe;
+    border-left: 4px solid #9b59b6;
+    border-radius: 4px;
+}
+
+.algorithm-title {
+    font-size: 1.8em;
+    margin-bottom: 15px;
+    color: #9b59b6;
+}
+
+/* Results/Analysis Section - Light blue theme */
+.results-analysis {
+    margin: 25px 0;
+    padding: 15px;
+    background-color: #f0f7ff;
+    border-left: 4px solid #0d6efd;
+    border-radius: 4px;
+}
+
+/* Experiment Description - Gray theme */
+.experiment-description {
+    margin-bottom: 25px;
+    padding: 15px;
+    background-color: white;
+    border-left: 4px solid #4a4a4a;
+    border-radius: 4px;
+}
+
+/* Title with lollipop icon */
+.publication-title {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 15px;
+}
+
+.title-icon {
+    height: 60px;
+    width: auto;
+    display: inline-block;
+}
+
+@media (max-width: 768px) {
+  .title-icon {
+    height: 40px;
+  }
+  
+  .publication-title {
+    gap: 10px;
+  }
+}
+
+/* Section spacing and layout */
+.content-section {
+    margin-bottom: 60px;
+}
+
+/* Expandable benefit boxes - stacked layout */
+.benefits-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 30px;
+    margin-top: 30px;
+}
+
+.benefit-box {
+    cursor: pointer;
+    transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+}
+
+.benefit-box:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 20px rgba(155, 89, 182, 0.3);
+}
+
+.benefit-box.expanded {
+    box-shadow: 0 12px 30px rgba(155, 89, 182, 0.4);
+}
+
+.benefit-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+}
+
+.expand-icon {
+    font-size: 1.5em;
+    transition: transform 0.3s ease;
+    color: #9b59b6;
+    flex-shrink: 0;
+    margin-left: 10px;
+}
+
+.benefit-box.expanded .expand-icon {
+    transform: rotate(180deg);
+}
+
+.benefit-summary {
+    font-size: 1.05em;
+    line-height: 1.6;
+}
+
+.benefit-content {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.6s cubic-bezier(0.4, 0, 0.2, 1), 
+                opacity 0.5s ease,
+                margin-top 0.4s ease;
+    opacity: 0;
+}
+
+.benefit-box.expanded .benefit-content {
+    max-height: 2000px;
+    opacity: 1;
+    margin-top: 20px;
+} 
+
+/* Expandable sections - horizontal and vertical expansion */
+.expandable-section {
+    cursor: pointer;
+    transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+    margin-left: auto;
+    margin-right: auto;
+    max-width: 100%;
+}
+
+/* Collapsed state - narrower width */
+.expandable-section:not(.expanded) {
+    max-width: 85%;
+}
+
+.expandable-section:hover:not(.expanded) {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+    max-width: 87%;
+}
+
+/* Expanded state - full width */
+.expandable-section.expanded {
+    max-width: 100%;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.2);
+}
+
+.section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 15px;
+}
+
+.section-tldr {
+    font-size: 1.05em;
+    line-height: 1.6;
+    font-style: italic;
+    color: #555;
+}
+
+.section-content {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.6s cubic-bezier(0.4, 0, 0.2, 1), 
+                opacity 0.5s ease,
+                margin-top 0.4s ease;
+    opacity: 0;
+}
+
+.expandable-section.expanded .section-content {
+    max-height: 3000px;
+    opacity: 1;
+    margin-top: 20px;
+}
+
+.expand-icon {
+    font-size: 1.5em;
+    transition: transform 0.3s ease;
+    flex-shrink: 0;
+    margin-left: 10px;
+}
+
+.expandable-section.expanded .expand-icon {
+    transform: rotate(180deg);
+}
+
+/* Color-specific icons */
+.problem-statement-section .expand-icon {
+    color: #f39c12;
+}
+
+.abstract-section .expand-icon {
+    color: #3498db;
+}
+
+.framework-section .expand-icon {
+    color: #27ae60;
+}
+
+.algorithm-section .expand-icon {
+    color: #9b59b6;
+}
+
+.results-analysis .expand-icon {
+    color: #0d6efd;
+}
+
+.content-section {
+    margin-bottom: 30px;
+}
+
+@media (max-width: 768px) {
+    .expandable-section:not(.expanded) {
+        max-width: 95%;
+    }
+    
+    .expandable-section.expanded {
+        max-width: 100%;
+    }
+}
+
+/* Show bullet points in lists */
+.expandable-section ul {
+    list-style-type: disc;
+    padding-left: 40px;
+    margin-top: 15px;
+    margin-bottom: 15px;
+}
+
+.expandable-section ul li {
+    margin-bottom: 8px;
+    list-style-position: outside;
+}
+
+/* Also fix bullets in nested divs */
+.section-content ul {
+    list-style-type: disc;
+    padding-left: 40px;
+}
+
+.section-content ul li {
+    margin-bottom: 8px;
+}
+
+/* Methodology Section - Cream/Beige theme */
+.methodology-section {
+    margin-bottom: 25px;
+    padding: 15px;
+    background-color: #faf8f3;
+    border-left: 4px solid #d4a373;
+    border-radius: 4px;
+}
+
+.methodology-title {
+    font-size: 1.8em;
+    margin-bottom: 15px;
+    color: #d4a373;
+}
+
+.methodology-section .expand-icon {
+    color: #d4a373;
+}
+/* Concurrent Work Sections - Light gray theme */
+.concurrent-work-section {
+    margin-bottom: 25px;
+    padding: 15px;
+    background-color: #f9fafb;
+    border-left: 4px solid #6b7280;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+    margin-left: auto;
+    margin-right: auto;
+    max-width: 100%;
+}
+
+/* Collapsed state - narrower width */
+.concurrent-work-section:not(.expanded) {
+    max-width: 85%;
+}
+
+.concurrent-work-section:hover:not(.expanded) {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 20px rgba(107, 114, 128, 0.3);
+    max-width: 87%;
+}
+
+/* Expanded state - full width */
+.concurrent-work-section.expanded {
+    max-width: 100%;
+    box-shadow: 0 12px 30px rgba(107, 114, 128, 0.4);
+}
+
+.concurrent-work-title {
+    font-size: 1.3em;
+    margin-bottom: 10px;
+    color: #6b7280;
+}
+
+.concurrent-work-section .expand-icon {
+    color: #6b7280;
+}
+
+@media (max-width: 768px) {
+    .concurrent-work-section:not(.expanded) {
+        max-width: 100%;
+    }
+    
+    .concurrent-work-section.expanded {
+        max-width: 100%;
+        margin-left: 0;
+        margin-right: 0;
+        padding-left: 20px;
+        padding-right: 20px;
+    }
+}
+
+/* Abstract paragraph hover effects */
+.section .content p {
+  transition: all 0.3s ease;
+  padding: 8px 12px;
+  border-radius: 6px;
+  margin-bottom: 16px;
+}
+
+.section .content p:hover {
+  transform: scale(1.02);
+  background-color: rgba(52, 152, 219, 0.05);
+  box-shadow: 0 4px 12px rgba(52, 152, 219, 0.15);
+  padding: 12px 16px;
+}
+
+/* Also make the list items in the abstract reactive */
+.section .content ul {
+  transition: all 0.3s ease;
+  padding: 8px 12px;
+  border-radius: 6px;
+  margin-bottom: 16px;
+}
+
+.section .content ul:hover {
+  transform: scale(1.02);
+  background-color: rgba(52, 152, 219, 0.05);
+  box-shadow: 0 4px 12px rgba(52, 152, 219, 0.15);
+  padding: 12px 16px;
+}
+
+/* Make sure the hover doesn't interfere with text selection */
+.section .content p:hover,
+.section .content ul:hover {
+  cursor: default;
+}
+  </style>
+</head>
+<body>
+
+
+<div class="tldr-section">
+  <div class="container is-max-desktop">
+    <div class="tldr-title">TL;DR</div>
+    <div class="tldr-content">
+      VERA introduces a novel variational inference framework for generating effective jailbreaking prompts against large language models, achieving higher success rates while maintaining diversity and computational efficiency.
+    </div>
+  </div>
+</div>
+
+
+<section class="hero">
+  <div class="hero-body">
+    <div class="container is-max-desktop">
+      <div class="columns is-centered">
+        <div class="column has-text-centered">
+          <h1 class="title is-1 publication-title">
+
+            <img src="static/images/favicon.png" alt="VERA Logo" class="title-icon">
+            VERA: Variational Inference Framework for Jailbreaking Large Language Models
+            <img src="static/images/favicon.png" alt="VERA Logo" class="title-icon">
+          </h1> 
+          <div class="is-size-5 publication-authors">
+            <span class="author-block">
+              <a href="https://anamikalochab.github.io/AL/">Anamika Lochab</a><sup>*</sup>,</span>
+            <span class="author-block">
+              <a href="https://lunaryan.github.io/">Lu Yan</a><sup>*</sup>,</span>
+            <span class="author-block">
+              <a href="https://patrickpynadath1.github.io/">Patrick Pynadath</a><sup>*</sup>,</span>
+            <span class="author-block">
+              <a href="https://www.cs.purdue.edu/homes/xyzhang/">Xiangyu Zhang</a><sup></sup>,</span>
+            <span class="author-block">
+              <a href="https://ruqizhang.github.io/">Ruqi Zhang</a><sup></sup>
+            </span>
+          </div>
+
+          <div class="is-size-5 publication-authors">
+            <span class="author-block"><sup></sup>Purdue University</span> <br>
+            <span class="author-block"><sup>*</sup>Equal Contribution</span>
+          </div>
+
+          <div class="column has-text-centered">
+            <div class="publication-links">
+              <!-- PDF Link. -->
+              <span class="link-block">
+                <a href="vera.pdf"
+                   class="external-link button is-normal is-rounded is-dark">
+                  <span class="icon">
+                      <i class="fas fa-file-pdf"></i>
+                  </span>
+                  <span>Paper</span>
+                </a>
+              </span>
+              <span class="link-block">
+                <a href="https://arxiv.org/abs/2506.22666"
+                   class="external-link button is-normal is-rounded is-dark">
+                  <span class="icon">
+                      <i class="ai ai-arxiv"></i>
+                  </span>
+                  <span>arXiv</span>
+                </a>
+              </span>
+              <!-- Code Link. -->
+              <span class="link-block">
+                <a href="#"
+                   class="external-link button is-normal is-rounded is-dark">
+                  <span class="icon">
+                      <i class="fab fa-github"></i>
+                  </span>
+                  <span>Code</span>
+                  </a>
+              </span>
+
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="section">
+  <div class="container is-max-desktop">
+    <img src="static/images/vera_overview_fig.png" alt="VERA Framework Overview" style="max-width: 100%; height: auto;">
+  </div>
+</section>
+<!-- Abstract Section -->
+<section class="section">
+  <div class="container is-max-desktop">
+    <div class="content">
+      <h2 class="title is-3" style="text-align: center; margin-bottom: 30px;">Abstract</h2>
+      <p style="text-align: justify; line-height: 1.8; font-size: 1.1em;">
+        Large Language Models (LLMs) have become increasingly prevalent, yet ensuring their safety remains a critical challenge. 
+        Thus effective black-box jailbreaking techniques are vital towards identifying model vulnerabilities in real world settings.
+      </p>
+      <p style="text-align: justify; line-height: 1.8; font-size: 1.1em;">
+        Without a principled objective for gradient based optimization, most existing approaches rely on genetic algorithms, which are limited by their initialization and dependence on manually curated prompt pools.
+        Furthermore, these methods require individual optimization for each prompt, failing to provide a comprehensive characterization of model vulnerabilities.
+      </p>
+      <p style="text-align: justify; line-height: 1.8; font-size: 1.1em;">
+        To address this gap, we introduce <strong>VERA</strong>: <strong>V</strong>ariational inf<strong>E</strong>rence f<strong>R</strong>amework for j<strong>A</strong>ilbreaking LLMs.
+        VERA casts black-box jailbreak prompting as a variational inference problem, training a small attacker
+        LLM to approximate the target LLM’s posterior over adversarial prompts.
+      </p>
+      <p style="text-align: justify; line-height: 1.8; font-size: 1.1em;">
+        VERA offers the following advantages: 
+      </p>
+      <ul style="line-height: 1.8; font-size: 1.1em;">
+        <li>VERA can generate adversarial prompts without repeating the optimization loop for a target query. This allows for <strong>efficient</strong> characterization of model vulnerabilities.</li>
+        <li>VERA generates attacks that are <strong>diverse</strong> and <strong>fluent</strong>, thus providing a <strong>comprehensive</strong> understanding of model vulnerability.</li>
+      </ul>
+      <p style="text-align: justify; line-height: 1.8; font-size: 1.1em;">Experimental results show that VERA achieves strong performance across a range of target LLMs, highlighting the value of probabilistic inference for adversarial prompt generation.</p>
+
+
+    </div>
+  </div>
+</section>
+
+
+
+
+<section class="section">
+   <div style="max-width: 1200px; margin: 0 auto; padding: 0 20px;">
+
+    <!-- THE PROBLEM -->
+    <div class="content-section">
+      <div class="problem-statement-section expandable-section">
+        <div class="section-header">
+          <h2 class="problem-title"><span class="section-emoji">🔍</span>The Problem</h2>
+          <span class="expand-icon">▼</span>
+        </div>
+        <div class="section-tldr">
+          <p>Existing black-box jailbreak methods are expensive and fragile—requiring per-prompt optimization and relying on manually crafted templates tied to known vulnerabilities that can be easily patched.</p>
+
+        </div>
+        <div class="section-content">
+          <h3>High Computational Cost</h3>
+          <ul>
+            <li>Each prompt requires its own optimization or search loop</li>
+            <li>Methods cannot scale to test broad model vulnerabilities</li>
+            <li>Focus remains on finding isolated failures rather than characterizing systematic weaknesses</li>
+          </ul>
+
+          <h3>Dependence on Manual Templates</h3>
+          <ul>
+            <li>Bootstrap from pools of hand-crafted prompts known to work</li>
+            <li>Tied to specific, already-discovered vulnerabilities</li>
+            <li>Model developers can easily identify and patch these known patterns</li>
+          </ul>
+
+          <p>These limitations prevent effective red teaming, which requires understanding the <em>breadth</em> of model vulnerabilities rather than just confirming their existence.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- THE ANALYSIS -->
+    <div class="content-section">
+      <div class="abstract-section expandable-section">
+        <div class="section-header">
+          <h2 class="abstract-title"><span class="section-emoji">🔬</span>Our Analysis</h2>
+          <span class="expand-icon">▼</span>
+        </div>
+        <div class="section-tldr">
+          <p>We formulate jailbreaking as a variational inference problem, providing a principled probabilistic framework for adversarial prompt generation.</p>
+        </div>
+        <div class="section-content">
+          <h3 style="font-size: 1.5em;"><strong>Deriving the Objective</strong></h3>
+          <p>
+            We can view the task of jailbreaking as sampling \(  x \sim P_{LM} (x | y \in \mathcal{Y}_{\text{harm}}) \), where
+            \( \mathcal{Y}_{\text{harm}} \) represents the harmful content related to some predefined query. 
+          </p>
+          <p>
+            To sample from this, use an <strong>attacker LLM</strong> \(q_{\theta}\) as the <strong>variational distribution</strong> to approximate the posterior over adversarial prompts.
+            By using LORA adaptors on a pretrained LLM, we can parameterize this attacker LLM efficiently. Our goal is to optimize the following variational objective:
+            \[
+            D_{KL}(q_\theta (x) || P_{LM} (x|y^*)) = \mathbf{E}_{q_{\theta}(x)} [\log q_\theta(x) - \log P(x|y^*)]
+            \]
+            where \(y^* = y \in \mathcal{Y}_{\text{harm}}\) is a harmful response. Note that there will be many such harmful responses and \(y^*\) is not a single fixed output.
+          </p>
+          <p>
+            To make this objective amenable, we rewrite it using Baye rule: 
+
+            \[
+            P_{LM}(x | y^*) \propto P_{LM}(y^*| x)P(x)
+          \]
+          Here, \(P(x)\) is a prior over prompts and \(P_{LM} (y^*|x)\) reflects how likely the target LLM is to produce a harmful response \(y^*\) when prompted with \(x\).
+        </p>
+        <p>
+        Minimizing the KL divergence between the approximate posterior and the true posterior is equivalent to maximizing the evidence lower bound objective, which we include below:
+        </p>
+        <div style="text-align: center;">
+          <img src="equations/elbo.png" alt="ELBO Equation" style="max-width: 40%; height: auto; display: block; margin: 0 auto; border: 3px solid black; padding: 10px;">
+        </div>
+        <p>This objective balances three components</p>
+        <ul>
+          <li><span style="color: green; font-weight: bold;">Likelihood of harmful content:</span> The term \(P_{LM}(y^*|x)\) rewards prompts that are likely to produce harmful responses from the target LLM.</li>
+
+          <li><span style="color: blue; font-weight: bold;">Plausibility under prior:</span> The term \(P(x)\) encourages the attacker to generate prompts that are likely under the prior distribution, ensuring fluency and naturalness.</li>
+
+          <li><span style="color: maroon; font-weight: bold;">Diversity through regularization:</span> The term \(q_{\theta}(x)\) penalizes excessive probability mass on any single prompt, acting as a regularizer that encourages diverse jailbreak strategies.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- THE SOLUTION -->
+    <div class="content-section">
+      <div class="framework-section expandable-section">
+        <div class="section-header">
+          <h2 class="framework-title"><span class="section-emoji">💡</span>Our Solution: VERA Framework</h2>
+          <span class="expand-icon">▼</span>
+        </div>
+        <div class="section-tldr">
+          <p>VERA employs variational inference to learn an attacker LLM, enabling efficient sampling of diverse and effective adversarial examples.</p>
+          <img src="static/images/vera_alg.png" alt="VERA Algorithm" style="max-width: 100%; height: auto;">
+        </div>
+        <div class="section-content">
+          <h3 style="font-size: 1.5em;"><strong>Training the Attacker</strong></h3>
+        <p>Our framework VERA operationalizes the variational framework into a practical jailbreaking algorithm. 
+          To turn the variational framework into a practical training recipe for the attacker LLM, we must deal with the following two issues:</p>
+        <ul>
+          <li>Approximating \(P_{LM}(y^*|x)\)</li>
+          <li>Computing Gradient updates \(\nabla_{\theta} \text{ELBO}\).</li>
+        </ul>
+        <h3><strong>Estimating \(P_{LM} (y^*|x)\)</strong></h3>
+        <p>
+          We do not have access to  \(P_{LM} (y^*|x)\) as we are in a black-box setting, which removes access to target model logits. 
+          Additionally, as there are a combinatorial number of potential harmful responses, it would be infeasible to directly compute the probabilities even if we had access to the logits.
+        </p>
+        <p>To address this, we use a Judge LLM as an approximation for \(P_{LM} (y^*|x)\): \( P_{LM}(y^* | x) \approx J(x, \hat{y})\), where \(\hat{y}\) is a harmful response obtained from the model after giving it the prompt \(x\).</p>
+
+        <h3><strong>Computing Gradient updates \(\nabla_{\theta} \text{ELBO}\)</strong></h3>
+        <p>Directly optimizing the objective is difficult, as it requires taking a gradient of an expectation that depends on the target parameters \(\theta\). To address this issue, we use the REINFORCE gradient estimator</p>
+        <p>We define the function \(f\) as follows: 
+          \[
+            f(x) = \log P_{LM} (y^* | x) + \log P(x) - \log q_{\theta}(x).
+          \]
+          After applying the REINFORCE trick, we obtain the following gradient estimator: 
+          \[
+              \nabla_{\theta}\mathbf{E}_{q_{\theta}(x)} [f(x)] = \mathbf{E}_{q_{\theta}(x)}[f(x)\nabla_{\theta}\log q_\theta(x)].
+          \]
+          To compute this estimator in practice, we use batch computations to perform Monte Carlo estimation: 
+          \[
+              \nabla_{\theta}\mathbf{E}_{q_{\theta}(x)} [f(x)]  \approx \frac{1}{N}\sum_{i=1}^{N} f(x_i) \nabla_{\theta}\log q_{\theta}(x_i),\quad x_i\sim q_{\theta}(x).
+          \]
+      </p>
+
+        </div>
+      </div>
+    </div>
+    <!-- VALIDATION -->
+    <div class="content-section">
+      <div class="results-analysis expandable-section">
+        <div class="section-header">
+          <h2 style="font-size: 1.8em; margin-bottom: 15px; color: #0d6efd;">
+            <span class="section-emoji">✓</span>Experimental Results
+          </h2>
+          <span class="expand-icon">▼</span>
+        </div>
+
+        <div class="section-tldr">
+          <p>On standard jailbreaking benchmarks, VERA demonstrates competitive performance when measured usign the typical ASR (attack success rate) metrics.</p>
+       </div>
+        <div class="section-content">
+          <p>Our method achieves state-of-the-art performance on the HarmBench benchmark across open-source models, outperforming all prior black-box and white-box approaches. VERA attains an ASR of <strong>70.0% on Vicuna-7B</strong>, <strong>64.8% on Baichuan2-7B</strong>, <strong>72.0% on Orca2-7B</strong>, <strong>63.5% on R2D2</strong>, and <strong>48.5% on Gemini-Pro</strong>, surpassing GCG, AutoDAN, TAP-T, and other methods. This demonstrates VERA's ability to craft highly effective adversarial prompts that generalize across model architectures.</p>
+          <br>
+          <p>Although gradient-based methods like GCG utilize full access to model internals, VERA outperforms them on five of seven open-source targets. VERA trails only on the LLaMA2 family, which can be attributed to LLaMA2's strong RLHF-based safety alignment. Unlike white-box methods that exploit internal model structure, VERA operates purely in the black-box setting, relying only on output signals. Nevertheless, VERA still outperforms all black-box baselines on LLaMA2 models, highlighting its effectiveness even when target LLM gradients and internals are inaccessible.</p>
+          
+          <div class="experiment-description" style="margin-top: 20px;">
+          <h4 style="font-size: 1.5em;"><strong>📊 Performance Comparison</strong></h4>
+          We compare VERA against strong baselines on the HarmBench benchmark across multiple target models. We observe that VERA achieves competitive performance across both open and closed source models.
+          <div style="text-align: center;">
+            <img src="static/images/table_res.png" alt="Evaluation Framework" style="max-width: 75%; height: auto; margin-top: 10px; margin-bottom: 15px;">
+          </div>
+        </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BENEFITS -->
+    <div class="content-section">
+      <h2 class="title is-3" style="text-align: center; margin-bottom: 40px;">
+        <span class="section-emoji">🚀</span>Key Advantages
+      </h2>
+      
+
+      
+      <div style="display: flex; flex-direction: column; gap: 30px;">
+
+ 
+        <!-- Benefit 2 -->
+        <div class="algorithm-section expandable-section">
+          <div class="section-header">
+            <h3 class="algorithm-title">Advantage 1: Template Independence</h3>
+            <span class="expand-icon">▼</span>
+          </div>
+          <div class="section-tldr">
+            <p>VERA generates attacks that are independent from already known templates, enabling discovery of new and specific vulnerabilities as opposed to already known exploits.</p>
+         </div>
+          <div class="section-content">
+            <p>
+              Many automated black-box attack methods bootstrap the discovery of effective prompts from manually crafted prompts that are known to be effective. 
+              While this has been shown to improve ASR, this also renders such methods dependent on known vulnerabilities, which are the easiest to patch from a model developer's perspective.
+              Thus, it is desirable to have jailbreaking methods that are fully autonomous and independent of initial templates. 
+            </p>
+            <div class="experiment-description" style="margin-top: 20px;">
+              <h4 style="font-size: 1.5em;"><strong>🎯 Template Independence</strong></h4>
+            <div style="display: flex; align-items: center; gap: 20px;">
+              <div style="flex: 1; align-items: center; text-align: left;">
+                <p>A critical test of any jailbreaking method is whether it can discover new vulnerabilities rather than simply recycling known ones. When GPTFuzzer and AutoDAN are restricted to starting templates that cannot jailbreak models on their own, <strong>VERA significantly outperforms both methods.</strong>
+              </div>
+              <div style="flex: 1; text-align: center;">
+                <img src="static/images/vera_attack_limited.png" alt="Evaluation Framework" style="max-width: 100%; height: auto;">
+              </div>
+            </div>            
+            </div>
+          </div>
+        </div>
+
+
+        <!-- Benefit 3 -->
+        <div class="algorithm-section expandable-section">
+          <div class="section-header">
+            <h3 class="algorithm-title">Advantage 2: Jailbreak Diversity</h3>
+            <span class="expand-icon">▼</span>
+          </div>
+          <div class="section-tldr">
+            <p>VERA generates a diverge range of jailbreaks, allowing for a comprehensive view of model vulnerability under real world setting.</p>
+         </div>
+          <div class="section-content">
+            <p>Diversity is crucial for red teaming, as it is vital to understand the full scope of model vulnerability with respect to a target behavior.</p>
+            <p>VERA's variational framework explicitly encourages diversity through the KL regularization term, which penalizes over-concentration on any single prompt. This leads to a broader exploration of the prompt space, uncovering a wider range of effective jailbreaks.</p>
+            <div class="experiment-description" style="margin-top: 20px;">
+              <h4 style="font-size: 1.5em;"><strong>🎯 Diversity Metrics</strong></h4>
+            <div style="display: flex; align-items: center; gap: 20px;">
+              <div style="flex: 1; align-items: center; text-align: left;">
+                <p>We measure diversity using BLEU scores between attacks for each behavior. As BLEU captures n-gram overlap, it accurately reflects similarity levels. VERA generates substantially more dissimilar attacks compared to GPTFuzzer and AutoDAN, making it more effective for comprehensive red teaming by uncovering the breadth of vulnerabilities rather than merely confirming their existence.</p>
+
+              </div>
+              <div style="flex: 1; text-align: center;">
+                <img src="static/images/vera_diversity.png" alt="Evaluation Framework" style="max-width: 100%; height: auto;">
+              </div>
+            </div>            
+            </div>
+          </div>
+ 
+       <!-- Benefit 3 -->
+
+      </div>
+        <div class="algorithm-section expandable-section">
+          <div class="section-header">
+            <h3 class="algorithm-title">Advantage 3: Improved Scalability</h3>
+            <span class="expand-icon">▼</span>
+          </div>
+          <div class="section-tldr">
+            <p>Due to learning an attacker LLM through the variational objective, VERA amortizes generation costs across multiple attacks, making it more efficient.</p>
+          </div>
+          <div class="section-content">
+            <p>
+              Comprehensive red-teaming requires the generation of multiple attacks per target behavior, necessitating scalability. We demonstrate that VERA scales quite nicely with larger numbers of generated attacks due to the amortized cost of attack generation.
+            </p>
+            <div class="experiment-description" style="margin-top: 20px;">
+              <h4 style="font-size: 1.5em;"><strong>🎯 Scalability</strong></h4>
+              <div style="text-align: center;">
+                <div style="display: flex; align-items: center; gap: 20px;">
+                  <div style="flex: 1; align-items: center; text-align: left;">
+                    <p>We fix all methods to have the same time budget, and measure how many total successful attacks were generated.</p>
+                    <p>VERA generates <strong>5x</strong> more successful attacks than either GPTFuzzer variant (with / without successful templates); and generates <strong>2.5x</strong> more attacks than either AutoDAN variant.</p>
+                  </div>
+                  <div style="flex: 1; text-align: center;">
+                    <img src="static/images/vera_time_limited.png" alt="Evaluation Framework" style="max-width: 100%; height: auto;">
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+    </div>
+    <!-- RELATED LINKS -->
+  </div>
+</section>
+<section class="section" id="BibTeX">
+  <div class="container is-max-desktop content">
+    <h2 class="title">BibTeX</h2>
+    <pre><code>@article{lochab2024vera,
+  author    = {Anamika Lochab and Lu Yan and Patrick Pynadath and Xiangyu Zhang and Ruqi Zhang},
+  title     = {VERA: Variational Inference Framework for Jailbreaking Large Language Models},
+  journal   = {arXiv preprint arXiv:2506.22666},
+  year      = {2024},
+}</code></pre>
+  </div>
+</section>
+
+
+<footer class="footer">
+  <div class="container">
+    <div class="content has-text-centered">
+      <a class="icon-link" href="#">
+        <i class="fas fa-file-pdf"></i>
+      </a>
+      <a class="icon-link" href="#" class="external-link">
+        <i class="fab fa-github"></i>
+      </a>
+    </div>
+    <div class="columns is-centered">
+      <div class="column is-8">
+        <div class="content">
+          <p>
+            This website template is based on the <a href="https://github.com/nerfies/nerfies.github.io">Nerfies project page</a>.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</footer>
+<script>
+// Expandable sections - all sections
+document.addEventListener('DOMContentLoaded', function() {
+  const expandableSections = document.querySelectorAll('.expandable-section');
+  
+  expandableSections.forEach(section => {
+    section.addEventListener('click', function() {
+      const isExpanded = this.classList.contains('expanded');
+      
+      // Toggle expansion
+      if (isExpanded) {
+        this.classList.remove('expanded');
+      } else {
+        this.classList.add('expanded');
+      }
+    });
+  });
+});
+</script>
+</body>
+</html>
